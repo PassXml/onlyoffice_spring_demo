@@ -1,0 +1,19 @@
+server:
+  port: 8090
+
+onlyoffice:
+  server-url: http://localhost:8080/
+  callback-url: http://localhost:8090/documents/callback
+  jwt-secret: change_me
+  file-base-url: http://localhost:8080/files/
+  usage:
+    mode: local
+
+spring:
+  data:
+    redis:
+      host: localhost
+      port: 6379
+  jpa:
+    hibernate:
+      ddl-auto: update

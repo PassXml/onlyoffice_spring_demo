@@ -1,0 +1,39 @@
+version: "3.8"
+
+services:
+  documentserver:
+    image: onlyoffice/documentserver:9.1
+    container_name: onlyoffice-documentserver
+    restart: unless-stopped
+    ports:
+      - "8080:80"          # 映射 HTTP 端口
+      - "8443:443"         # 如启用 HTTPS，可开放 8443
+    environment:
+      - JWT_ENABLED=true
+      - JWT_SECRET=${ONLYOFFICE_JWT_SECRET:-change_me}
+      - JWT_HEADER=Authorization
+      - JWT_IN_BODY=true
+      - USE_UNAUTHORIZED_STORAGE=true
+      - TZ=Asia/Shanghai
+      - DS_CUSTOM_FONTS=/usr/share/fonts/truetype/custom
+      - DS_DEFAULT_LANGUAGE=zh-CN
+    volumes:
+      - document_data:/var/www/onlyoffice/Data
+      - document_log:/var/log/onlyoffice
+      - document_lib:/var/lib/onlyoffice
+      - document_fonts:/usr/share/fonts
+      - ./fonts:/usr/share/fonts/truetype/custom:ro
+      - ./templates:/var/www/onlyoffice/documentserver/server/FileConverter/bin/empty:ro
+      - ./config/local.json:/etc/onlyoffice/documentserver/local.json:ro
+    networks:
+      - documentserver-net
+
+volumes:
+  document_data:
+  document_log:
+  document_lib:
+  document_fonts:
+
+networks:
+  documentserver-net:
+    driver: bridge

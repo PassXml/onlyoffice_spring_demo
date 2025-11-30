@@ -1,0 +1,7 @@
+server:
+  port: 8095
+
+onlyoffice:
+  server-url: http://localhost:8080/
+  callback-url: http://localhost:8095/demo/callback
+  jwt-secret: change_me

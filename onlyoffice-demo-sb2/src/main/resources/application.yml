@@ -1,0 +1,7 @@
+server:
+  port: 8096
+
+onlyoffice:
+  server-url: http://localhost:8080/
+  callback-url: http://localhost:8096/demo-sb2/callback
+  jwt-secret: change_me

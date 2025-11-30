@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <title>OnlyOffice Demo 控制台</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+        :root {
+            font-family: "Segoe UI", "PingFang SC", sans-serif;
+            color: #1f2328;
+            background: #f5f6f8;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+        }
+        header {
+            background: #1f6feb;
+            color: #fff;
+            padding: 16px 24px;
+            font-size: 20px;
+            font-weight: 600;
+        }
+        main {
+            padding: 24px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        section {
+            background: #fff;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+        }
+        h2 {
+            margin-top: 0;
+            font-size: 18px;
+            border-left: 4px solid #1f6feb;
+            padding-left: 8px;
+        }
+        label {
+            font-size: 14px;
+            display: block;
+            margin-bottom: 6px;
+        }
+        input[type="text"], input[type="url"], input[type="file"], select {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #d0d7de;
+            border-radius: 6px;
+            font-size: 14px;
+            margin-bottom: 12px;
+        }
+        input[type="checkbox"] {
+            margin-right: 6px;
+        }
+        button {
+            background: #1f6feb;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            padding: 10px 18px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        button[disabled] {
+            background: #8c959f;
+            cursor: not-allowed;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            text-align: left;
+            padding: 10px;
+            border-bottom: 1px solid #edf1f5;
+            font-size: 14px;
+        }
+        th {
+            background: #f8fafc;
+            font-weight: 600;
+        }
+        #editor-container {
+            min-height: 520px;
+            border: 2px dashed #d0d7de;
+            border-radius: 12px;
+            padding: 12px;
+            background: #fff;
+        }
+        #editor {
+            width: 100%;
+            height: 500px;
+        }
+        .actions button {
+            margin-right: 8px;
+            margin-top: 4px;
+        }
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: #e7f1ff;
+            color: #1f6feb;
+            font-size: 12px;
+        }
+        .message {
+            font-size: 13px;
+            color: #6e7781;
+            margin-top: 6px;
+        }
+        .flex {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .flex > div {
+            flex: 1;
+            min-width: 200px;
+        }
+        ul {
+            padding-left: 20px;
+        }
+    </style>
+</head>
+<body>
+<header>OnlyOffice Demo 控制台</header>
+<main>
+    <section>
+        <h2>Document Server 设置</h2>
+        <div class="flex">
+            <div>
+                <label for="docServerUrl">Document Server 地址（含协议，例如 http://localhost:8080）</label>
+                <input type="url" id="docServerUrl" placeholder="http://localhost:8080" value="http://localhost:8080">
+            </div>
+            <div style="align-self: flex-end;">
+                <button id="saveDocServer">加载 API</button>
+                <div class="message">首次使用前需加载 Document Server 提供的 api.js</div>
+            </div>
+        </div>
+    </section>
+
+    <section>
+        <h2>实时在线统计</h2>
+        <div class="flex">
+            <div style="flex: 1;">
+                <div id="usageSummary" class="message">尚未拉取数据。</div>
+            </div>
+            <div style="align-self: center;">
+                <button id="refreshUsage">刷新</button>
+            </div>
+        </div>
+    </section>
+
+    <section>
+        <h2>上传文件</h2>
+        <div class="flex">
+            <div>
+                <label for="fileInput">选择文件</label>
+                <input type="file" id="fileInput" accept=".docx,.xlsx,.pptx,.txt,.odt,.csv,.pdf">
+            </div>
+            <div>
+                <label for="uploadUserId">上传人 ID</label>
+                <input type="text" id="uploadUserId" placeholder="demo-user">
+            </div>
+            <div>
+                <label for="uploadUserName">上传人名称</label>
+                <input type="text" id="uploadUserName" placeholder="演示用户">
+            </div>
+        </div>
+        <button id="uploadBtn">上传并生成文档 key</button>
+        <div id="uploadMsg" class="message"></div>
+    </section>
+
+    <section>
+        <h2>文档列表</h2>
+        <div class="flex">
+            <div>
+                <label for="editorUserId">编辑用户 ID</label>
+                <input type="text" id="editorUserId" placeholder="editor-01">
+            </div>
+            <div>
+                <label for="editorUserName">编辑用户名称</label>
+                <input type="text" id="editorUserName" placeholder="只读演示用户">
+            </div>
+            <div style="align-self: flex-end;">
+                <label>
+                    <input type="checkbox" id="editable" checked> 可编辑
+                </label>
+                <label>
+                    <input type="checkbox" id="downloadable" checked> 可下载
+                </label>
+            </div>
+        </div>
+        <table>
+            <thead>
+            <tr>
+                <th>文档 key</th>
+                <th>文件名</th>
+                <th>大小</th>
+                <th>上传时间</th>
+                <th>操作</th>
+            </tr>
+            </thead>
+            <tbody id="fileTableBody">
+            <tr><td colspan="5">加载中...</td></tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section class="flex">
+        <div style="flex: 2;">
+            <h2>在线编辑</h2>
+            <div id="editor-container">
+                <div id="editor-placeholder" class="message">点击“打开编辑器”后将加载 OnlyOffice 编辑器。</div>
+                <div id="editor"></div>
+            </div>
+            <div id="editorMsg" class="message"></div>
+        </div>
+        <div style="flex: 1; min-width: 280px;">
+            <h2>版本信息</h2>
+            <div>
+                <label for="compareBase">基准版本</label>
+                <select id="compareBase" style="width: 100%; margin-bottom: 8px;"></select>
+                <label for="compareTarget">对比版本</label>
+                <select id="compareTarget" style="width: 100%; margin-bottom: 8px;"></select>
+                <button id="compareBtn" disabled>历史版本对比</button>
+            </div>
+            <div id="versionPanel" class="message" style="margin-top: 10px;">选择文档后显示版本历史。</div>
+            <div id="diffPanel" class="message" style="margin-top: 10px;">diff 列表将展示在此。</div>
+            <div id="commentPanel" class="message" style="margin-top: 10px;">批注信息将展示在此。</div>
+        </div>
+    </section>
+</main>
+
+<script>
+    const API_BASE = '';
+    const fileTableBody = document.getElementById('fileTableBody');
+    const uploadBtn = document.getElementById('uploadBtn');
+    const uploadMsg = document.getElementById('uploadMsg');
+    const editorMsg = document.getElementById('editorMsg');
+    const versionPanel = document.getElementById('versionPanel');
+    const compareBaseSelect = document.getElementById('compareBase');
+    const compareTargetSelect = document.getElementById('compareTarget');
+    const compareBtn = document.getElementById('compareBtn');
+    const diffPanel = document.getElementById('diffPanel');
+    const commentPanel = document.getElementById('commentPanel');
+    const docServerInput = document.getElementById('docServerUrl');
+    const saveDocServerBtn = document.getElementById('saveDocServer');
+    const refreshUsageBtn = document.getElementById('refreshUsage');
+    const usageSummaryDiv = document.getElementById('usageSummary');
+    let docEditorInstance = null;
+    let docsApiLoadPromise = null;
+    let loadedDocServer = null;
+
+    document.addEventListener('DOMContentLoaded', () => {
+        bindEvents();
+        refreshFileList();
+        refreshUsageSummary();
+    });
+
+    function bindEvents() {
+        uploadBtn.addEventListener('click', handleUpload);
+        saveDocServerBtn.addEventListener('click', loadDocsApiHandler);
+        refreshUsageBtn.addEventListener('click', refreshUsageSummary);
+        compareBtn.addEventListener('click', triggerCompare);
+    }
+
+    function loadDocsApiHandler() {
+        const baseUrl = docServerInput.value.trim().replace(/\/$/, '');
+        if (!baseUrl) {
+            alert('Document Server 地址不能为空');
+            return;
+        }
+        docsApiLoadPromise = loadDocsApi(baseUrl);
+        docsApiLoadPromise.then(() => {
+            loadedDocServer = baseUrl;
+            editorMsg.textContent = 'Document Server API 加载成功，可开始打开编辑器。';
+        }).catch(err => {
+            console.error(err);
+            alert('加载 Document Server API 失败，请检查地址。');
+        });
+    }
+
+    function loadDocsApi(baseUrl) {
+        return new Promise((resolve, reject) => {
+            if (window.DocsAPI && loadedDocServer === baseUrl) {
+                resolve();
+                return;
+            }
+            const existing = document.querySelector('script[data-docsapi="true"]');
+            if (existing) {
+                existing.parentElement.removeChild(existing);
+            }
+            const script = document.createElement('script');
+            script.dataset.docsapi = 'true';
+            script.src = `${baseUrl}/web-apps/apps/api/documents/api.js`;
+            script.onload = resolve;
+            script.onerror = reject;
+            document.body.appendChild(script);
+        });
+    }
+
+    async function handleUpload() {
+        const fileInput = document.getElementById('fileInput');
+        if (!fileInput.files.length) {
+            alert('请选择文件');
+            return;
+        }
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]);
+        if (document.getElementById('uploadUserId').value.trim()) {
+            formData.append('userId', document.getElementById('uploadUserId').value.trim());
+        }
+        if (document.getElementById('uploadUserName').value.trim()) {
+            formData.append('userName', document.getElementById('uploadUserName').value.trim());
+        }
+        uploadBtn.disabled = true;
+        uploadMsg.textContent = '正在上传...';
+        try {
+            const resp = await fetch(`${API_BASE}/files`, {
+                method: 'POST',
+                body: formData
+            });
+            if (!resp.ok) {
+                throw new Error('上传失败');
+            }
+            await resp.json();
+            uploadMsg.textContent = '上传成功，已刷新文档列表。';
+            fileInput.value = '';
+            await refreshFileList();
+            await refreshUsageSummary();
+        } catch (e) {
+            console.error(e);
+            uploadMsg.textContent = '上传失败，请检查控制台日志。';
+        } finally {
+            uploadBtn.disabled = false;
+        }
+    }
+
+    async function refreshFileList() {
+        try {
+            const resp = await fetch(`${API_BASE}/files`);
+            if (!resp.ok) {
+                throw new Error('获取列表失败');
+            }
+            const data = await resp.json();
+            renderFileTable(data);
+        } catch (e) {
+            console.error(e);
+            fileTableBody.innerHTML = `<tr><td colspan="5">加载失败，请检查服务端。</td></tr>`;
+        }
+    }
+
+    function renderFileTable(files) {
+        if (!files.length) {
+            fileTableBody.innerHTML = `<tr><td colspan="5">暂无文件，请先上传。</td></tr>`;
+            return;
+        }
+        fileTableBody.innerHTML = '';
+        files.forEach(file => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td><code>${file.documentKey}</code></td>
+                <td>${file.fileName || '未命名'}</td>
+                <td>${formatBytes(file.size)}</td>
+                <td>${formatDate(file.uploadedAt)}</td>
+                <td class="actions">
+                    <button data-action="open" data-key="${file.documentKey}">打开编辑器</button>
+                    <button data-action="download" data-url="${file.downloadUrl}">下载</button>
+                    <button data-action="delete" data-key="${file.documentKey}">删除</button>
+                </td>
+            `;
+            fileTableBody.appendChild(tr);
+        });
+        fileTableBody.querySelectorAll('button').forEach(btn => {
+            btn.addEventListener('click', handleTableAction);
+        });
+    }
+
+    function handleTableAction(evt) {
+        const action = evt.target.dataset.action;
+        const documentKey = evt.target.dataset.key;
+        if (action === 'open') {
+            openEditor(documentKey);
+        } else if (action === 'download') {
+            window.open(evt.target.dataset.url, '_blank');
+        } else if (action === 'delete') {
+            if (confirm('确认删除该文件？')) {
+                deleteFile(documentKey);
+            }
+        }
+    }
+
+    async function deleteFile(key) {
+        try {
+            const resp = await fetch(`${API_BASE}/files/${key}`, { method: 'DELETE' });
+            if (!resp.ok) {
+                throw new Error('删除失败');
+            }
+            await refreshFileList();
+            versionPanel.textContent = '文件已删除。';
+            await refreshUsageSummary();
+        } catch (e) {
+            console.error(e);
+            alert('删除失败，请检查日志');
+        }
+    }
+
+    async function openEditor(documentKey) {
+        if (!docsApiLoadPromise) {
+            alert('请先设置并加载 Document Server API');
+            return;
+        }
+        await docsApiLoadPromise;
+        const payload = {
+            userId: document.getElementById('editorUserId').value.trim() || undefined,
+            userName: document.getElementById('editorUserName').value.trim() || undefined,
+            editable: document.getElementById('editable').checked,
+            downloadable: document.getElementById('downloadable').checked
+        };
+        editorMsg.textContent = '正在请求编辑配置...';
+        try {
+            const resp = await fetch(`${API_BASE}/files/${documentKey}/config`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            if (!resp.ok) {
+                throw new Error('生成配置失败');
+            }
+            const data = await resp.json();
+            await renderEditor(data.config, data.token);
+            editorMsg.textContent = `已加载文档：${documentKey}`;
+            fetchVersions(documentKey);
+            refreshUsageSummary();
+        } catch (e) {
+            console.error(e);
+            editorMsg.textContent = '生成配置失败，请查看控制台。';
+        }
+    }
+
+    async function renderEditor(config, token) {
+        if (!window.DocsAPI) {
+            throw new Error('DocsAPI 未加载');
+        }
+        if (token) {
+            config.token = token;
+        }
+        config.width = '100%';
+        config.height = '100%';
+        const editorContainer = document.getElementById('editor');
+        editorContainer.innerHTML = '';
+        document.getElementById('editor-placeholder').style.display = 'none';
+        if (docEditorInstance && typeof docEditorInstance.destroyEditor === 'function') {
+            docEditorInstance.destroyEditor();
+        }
+        docEditorInstance = new DocsAPI.DocEditor('editor', config);
+    }
+
+    async function fetchVersions(documentKey) {
+        try {
+            const resp = await fetch(`${API_BASE}/files/${documentKey}/versions`);
+            if (!resp.ok) {
+                throw new Error('版本获取失败');
+            }
+            const data = await resp.json();
+            renderVersions(data, documentKey);
+        } catch (e) {
+            console.error(e);
+            versionPanel.textContent = '加载版本失败。';
+        }
+    }
+
+    function renderVersions(versions, documentKey) {
+        if (!versions.length) {
+            versionPanel.textContent = '尚无版本信息。';
+            compareBaseSelect.innerHTML = '';
+            compareTargetSelect.innerHTML = '';
+            compareBtn.disabled = true;
+            return;
+        }
+        versionPanel.innerHTML = '';
+        const list = document.createElement('ul');
+        versions.forEach(v => {
+            const li = document.createElement('li');
+            li.innerHTML = `<span class="badge">v${v.versionId}</span> ${formatDate(v.createdAt)} - <a href="${v.downloadUrl}" target="_blank">下载</a>`;
+            list.appendChild(li);
+        });
+        versionPanel.appendChild(list);
+
+        const optionsHtml = versions.map(v => `<option value="${v.versionId}">v${v.versionId}</option>`).join('');
+        compareBaseSelect.innerHTML = `<option value="">选择基准版本</option>${optionsHtml}`;
+        compareTargetSelect.innerHTML = `<option value="">选择对比版本</option>${optionsHtml}`;
+        compareBtn.disabled = false;
+        compareBtn.dataset.documentKey = documentKey;
+        diffPanel.textContent = '选择版本后点击“历史版本对比”查看差异列表。';
+        commentPanel.textContent = '选择版本后点击“历史版本对比”查看批注。';
+    }
+
+    async function triggerCompare() {
+        const baseVersion = compareBaseSelect.value;
+        const targetVersion = compareTargetSelect.value;
+        if (!baseVersion || !targetVersion || baseVersion === targetVersion) {
+            alert('请选择两个不同版本进行对比');
+            return;
+        }
+        const documentKey = compareBtn.dataset.documentKey;
+        if (!documentKey) {
+            alert('请先选择文档');
+            return;
+        }
+        const payload = {
+            baseVersionId: baseVersion,
+            targetVersionId: targetVersion,
+            userId: document.getElementById('editorUserId').value.trim() || 'compare-user',
+            userName: document.getElementById('editorUserName').value.trim() || ' Compare 用户'
+        };
+        editorMsg.textContent = '正在生成对比配置...';
+        try {
+            const resp = await fetch(`${API_BASE}/documents/${documentKey}/compare`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            if (!resp.ok) {
+                throw new Error('对比接口失败');
+            }
+            const data = await resp.json();
+            await renderEditor(data.config, data.token);
+            editorMsg.textContent = `已加载版本对比：${documentKey}`;
+            renderDiffDetails(data);
+        } catch (e) {
+            console.error(e);
+            editorMsg.textContent = '生成对比配置失败，请查看日志。';
+        }
+    }
+
+    function renderDiffDetails(data) {
+        if (data.baseDiffs || data.targetDiffs) {
+            diffPanel.innerHTML = '';
+            const baseList = buildDiffList('基准版本变更', data.baseDiffs);
+            const targetList = buildDiffList('目标版本变更', data.targetDiffs);
+            diffPanel.appendChild(baseList);
+            diffPanel.appendChild(targetList);
+        } else {
+            diffPanel.textContent = '未获取到 diff 信息。';
+        }
+        if (data.comments && data.comments.length) {
+            const list = document.createElement('ul');
+            data.comments.forEach(item => {
+                const li = document.createElement('li');
+                li.textContent = `[${extractUser(item)}] ${item.text || JSON.stringify(item)}`;
+                list.appendChild(li);
+            });
+            commentPanel.innerHTML = '';
+            commentPanel.appendChild(list);
+        } else {
+            commentPanel.textContent = '该版本暂无批注。';
+        }
+    }
+
+    function buildDiffList(title, entries) {
+        const container = document.createElement('div');
+        const heading = document.createElement('div');
+        heading.style.fontWeight = '600';
+        heading.textContent = `${title} (${entries ? entries.length : 0})`;
+        container.appendChild(heading);
+        if (!entries || !entries.length) {
+            const empty = document.createElement('div');
+            empty.textContent = '暂无记录';
+            container.appendChild(empty);
+            return container;
+        }
+        const list = document.createElement('ul');
+        entries.forEach(item => {
+            const li = document.createElement('li');
+            const user = extractUser(item);
+            const created = item.time || item.created || '';
+            const desc = item.comment || item.changes || item.action || '';
+            li.textContent = `[${user}] ${created} ${typeof desc === 'string' ? desc : JSON.stringify(desc)}`;
+            list.appendChild(li);
+        });
+        container.appendChild(list);
+        return container;
+    }
+
+    function extractUser(entry) {
+        if (!entry) return '未知用户';
+        if (entry.user) {
+            if (typeof entry.user === 'string') return entry.user;
+            if (entry.user.name) return entry.user.name;
+        }
+        return entry.author || '未知用户';
+    }
+
+    async function refreshUsageSummary() {
+        usageSummaryDiv.textContent = '拉取中...';
+        try {
+            const resp = await fetch(`${API_BASE}/documents/active-users`);
+            if (!resp.ok) {
+                throw new Error('接口失败');
+            }
+            const data = await resp.json();
+            usageSummaryDiv.innerHTML = renderUsageHtml(data);
+        } catch (e) {
+            console.error(e);
+            usageSummaryDiv.textContent = '刷新失败，请稍后再试。';
+        }
+    }
+
+    function renderUsageHtml(data) {
+        if (!data.documents || !data.documents.length) {
+            return `当前无在线编辑用户，总数：0`;
+        }
+        const docs = data.documents.map(doc => {
+            const users = doc.users && doc.users.length ? doc.users.join(', ') : '未知用户';
+            return `<li><strong>${doc.documentKey}</strong> - ${doc.userCount} 人：${users}</li>`;
+        }).join('');
+        return `
+            <div>全局在线人数：<strong>${data.totalActiveUsers}</strong></div>
+            <ul>${docs}</ul>
+        `;
+    }
+
+    function formatBytes(bytes) {
+        if (!bytes && bytes !== 0) return '未知';
+        const sizes = ['B', 'KB', 'MB', 'GB'];
+        if (bytes === 0) return '0 B';
+        const i = Math.floor(Math.log(bytes) / Math.log(1024));
+        return (bytes / Math.pow(1024, i)).toFixed(1) + ' ' + sizes[i];
+    }
+
+    function formatDate(isoString) {
+        if (!isoString) return '未知';
+        const date = new Date(isoString);
+        return date.toLocaleString();
+    }
+</script>
+</body>
+</html>

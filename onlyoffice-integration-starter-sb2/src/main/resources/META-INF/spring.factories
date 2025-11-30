@@ -1,0 +1,2 @@
+org.springframework.boot.autoconfigure.EnableAutoConfiguration=\
+com.example.onlyoffice.sb2.config.OnlyOfficeAutoConfiguration
